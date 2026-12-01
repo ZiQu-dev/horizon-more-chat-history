@@ -1,12 +1,13 @@
-//! Chat Memory and History. The history work is in the `[[native.mixin]]` rows of
+//! Chat Memory and History. The saving of the chat is in the `[[native.mixin]]` rows of
 //! `horizon-mod.toml` and their helpers in `src/mixins/`. This file adds the settings page
 //! (Options > Mods) and the message sound.
 use mod_api::{
-    ClientChatReceivedEvent, ClientHost, ConfigPath, Flow, Hooks, Registrar, RegistrationContext,
+    ChatHistoryCapacityEvent, ClientChatReceivedEvent, ClientHost, ConfigPath, Flow, Hooks, Registrar, RegistrationContext,
     SettingChangedEvent, SettingSpec, SoundPlay,
 };
 use std::sync::Mutex;
 
+const CAPACITY: u32 = 16_384;
 const ID: &str = "more_chat_history";
 /// The settings the mixins read: the mixin helpers run inside the game's own crate and cannot
 /// call the host, so the values go through this file in the mod's data folder.
@@ -60,6 +61,11 @@ impl Hooks for Mod {
         ] {
             let _ = r.register_setting(spec);
         }
+    }
+
+    /// 16384 messages, wrapped lines and sent messages each, through the game's own policy.
+    fn chat_history_capacity(&self, _: &dyn ClientHost, _: &mut ChatHistoryCapacityEvent) -> Option<u32> {
+        Some(CAPACITY)
     }
 
     fn setting_changed(&self, host: &mut dyn ClientHost, _: &mut SettingChangedEvent<'_>) {

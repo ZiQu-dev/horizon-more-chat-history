@@ -1,17 +1,18 @@
-// Chat::push_message as in Horizon 39f1a51b3c, with vanilla's 100 kept messages raised to 16384.
+// Chat::push_message as in Horizon 8c402229c9, plus the saving and restoring of the chat. How many
+// messages are kept is the `chat_history_capacity` hook's answer (src/lib.rs).
 fn more_chat_history_messages(
     chat: &mut Chat,
     font: &crate::font::Font,
     message: &Message,
     focused: bool,
 ) -> ::core::ops::ControlFlow<()> {
-    const LIMIT: usize = 16384;
     // The original body follows a Break, so the message is cloned, not moved.
     let mut message = message.clone();
     if !chat.abilities.shows(message.source) {
         return ::core::ops::ControlFlow::Break(());
     }
     let plain = message.content.plain();
+    let capacity = chat.history_capacity();
     // Chat kept between sessions: one line per message in `chat_history.log` next to
     // `command_history.txt`, as `hour<TAB>minute<TAB>text`. The earlier sessions' messages are
     // appended below the live ones the first time a message comes in after the first ten seconds
@@ -73,7 +74,7 @@ fn more_chat_history_messages(
         }
         let all: Vec<&str> = raw.lines().collect();
         let keep = all.len().saturating_sub(SAVED.load(::core::sync::atomic::Ordering::Relaxed));
-        let from = keep.saturating_sub(LIMIT);
+        let from = keep.saturating_sub(capacity);
         let mut earlier: Vec<Message> = Vec::new();
         for entry in all[from..keep].iter().rev() {
             let mut parts = entry.splitn(3, '\t');
@@ -128,18 +129,29 @@ fn more_chat_history_messages(
                 },
             );
             for mut old in earlier {
+                // The lists are full: anything older would only push newer lines out.
+                if chat.messages.len() >= capacity || chat.lines.len() >= capacity {
+                    break;
+                }
+                // add_lines puts lines at the front and drops from the back when the list is
+                // full, which is where the restored ones sit: wrap into an empty list, and
+                // append only a message that fits whole, so an older one never evicts a newer one.
+                let newer = std::mem::take(&mut chat.lines);
                 let count = chat.add_lines(font, &old, false);
-                // add_lines caps the list, so a message that wrapped to more lines than the cap leaves fewer.
-                let block: Vec<Line> = chat.lines.drain(..count.min(chat.lines.len())).collect();
+                let block = std::mem::replace(&mut chat.lines, newer);
+                if chat.lines.len() + block.len() > capacity || count > block.len() {
+                    break;
+                }
                 chat.lines.extend(block);
                 old.wrapped = count;
-                chat.messages.push(old);
+                chat.messages.push_back(old);
             }
         }
     }
-    crate::logging::write_only(log::Level::Info, &format!("[CHAT] {plain}"));
+    let line = chat_log_line(&plain);
+    crate::logging::write_only(log::Level::Info, &line);
     if chat.log {
-        println!("[CHAT] {plain}");
+        println!("{line}");
     }
     message.time = chat.now();
     if let Some(path) = &log_path {
@@ -176,10 +188,10 @@ fn more_chat_history_messages(
     }
     chat.received += 1;
     if chat.qol.compact
-        && let Some(last) = chat.messages.first()
+        && let Some(last) = chat.messages.front()
         && repeats(last, &message)
     {
-        let mut last = chat.messages.remove(0);
+        let mut last = chat.messages.pop_front().unwrap();
         let shown = last.wrapped.min(chat.lines.len());
         chat.lines.drain(..shown);
         let (scroll, new_since_scroll) = (chat.scroll, chat.new_since_scroll);
@@ -192,11 +204,13 @@ fn more_chat_history_messages(
             chat.new_since_scroll = new_since_scroll;
             chat.scroll_by(last.wrapped as i32 - shown as i32, focused);
         }
-        chat.messages.insert(0, last);
+        chat.messages.push_front(last);
         return ::core::ops::ControlFlow::Break(());
     }
     message.wrapped = chat.add_lines(font, &message, focused);
-    chat.messages.insert(0, message);
-    chat.messages.truncate(LIMIT);
+    if chat.messages.len() == capacity {
+        chat.messages.pop_back();
+    }
+    chat.messages.push_front(message);
     ::core::ops::ControlFlow::Break(())
 }

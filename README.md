@@ -6,19 +6,15 @@ A native Horizon mod (mixin bundle) that raises the chat history from vanilla's 
 like [More Chat History](https://modrinth.com/mod/morechathistory) does on Fabric (CC0-1.0, JackFredMods).
 No code of that mod is used; this one is written against Horizon's source.
 
-It changes three limits in `horizon_client_render::chat`: the remembered messages (`Chat::push_message`),
-the wrapped lines (`Chat::add_lines`) and the sent-message history of the up arrow (`Chat::add_recent`).
-The saved command history (`command_history.txt`) keeps 1000 commands instead of vanilla's 50.
+The 16384 entries (messages, wrapped lines and the up-arrow history of sent messages) come from Horizon's
+`chat_history_capacity` hook (horizon#20002); before 0.5.0 three mixins did this. The saved command history
+(`command_history.txt`) keeps 1000 commands instead of vanilla's 50, through a mixin.
 
 It also keeps the chat between sessions, a feature of [Chat Patches](https://modrinth.com/mod/chatpatches)
 (LGPL-3.0, none of its code is used): every message is appended to `chat_history.log` in the game folder, and the
 next session shows the last 16384 of them under a grey `--- earlier sessions ---` divider. Only the text is kept,
 not colours, hover or click events. Horizon already has timestamps, repeat counting and chat search as extras, so
 those are not duplicated.
-
-Build: `cargo horizon-mod build`, then `horizon-launcher native-build . --instance <instance> --trust-native-code`.
-The mod pins one Horizon build (`[native] horizon` in `horizon-mod.toml`), which must contain `#[replaceable]` on the
-three functions (horizon-rust/horizon#18356).
 
 ## Settings page and message sound
 
@@ -45,20 +41,10 @@ Settings), so the mod does not duplicate them.
 
 ## How it works
 
-The limits are literals in functions whose bodies contain macros or a closure, which horizon-mixins refuses to
-rewrite. Each of the three functions gets a `HEAD` mixin with `cancellable = true`: its helper
-(`src/mixins/limit_*.rs`) is a copy of the body with the new limit, and the original body is skipped. A Horizon change
-to those functions needs the helpers updated.
-
-Privacy: `chat_history.log` holds everything the chat shows, private messages included, in plain text and in one file for
-all worlds and servers (the mod API has no join hook to tell them apart). The settings page turns it off and caps its size:
-the log is cut to its newest part every 256 messages once it passes twice the cap, and only its last `max_file_mib` MiB
-is ever read.
-
-Restoring waits for the first message that arrives 10 seconds into the session (or any message while the chat is
-open): until then the restored lines would be drawn like new ones for their 200 ticks. Single player runs a second,
-invisible `Chat` on the "Server thread" that gets the same messages; only the window's own (the `main` thread) reads and
-writes the file, or each message would be saved twice.
+Two `HEAD` mixins with `cancellable = true`, because both target bodies hold macros or a closure, which horizon-mixins
+refuses to rewrite. Each helper is a copy of the target's body with the change in it, and the original is skipped:
+`src/mixins/saved_chat.rs` (`Chat::push_message`: saving and restoring) and `src/mixins/command_history.rs`
+(`Chat::add_recent`: 1000 saved commands). A Horizon change to those functions needs the helpers updated.
 
 ## Sounds
 
@@ -82,8 +68,31 @@ Idea and value from More Chat History by JackFredMods (CC0-1.0); none of its cod
 
 ## Status
 
-Pinned to Nightly 2026-11-20 (`0a875da`). Needs a launcher with horizon-rust/horizon#18789 (launcher 0.2.89 and later);
-older launchers fail with `unresolved import crate::command`. Verified with launcher 0.2.99 and the released package: 300 chat
-lines sent through `horizon-ctl chat` all stay in the history; the same Nightly without the mod keeps 100.
-The session history (0.2.0) is checked over nine consecutive launches of one world: the ninth shows all earlier messages
-in order under the divider, each once.
+0.5.0 is pinned to `rdbtCVS/horizon` `8c402229c9` (2026-11-30), the temporary stand-in while `horizon-rust/horizon` is
+unavailable. No release, SDK or launcher is published for that commit, so only someone who builds it can build the mod:
+
+1. In a checkout of that commit, with the Rust version your launcher uses: build `horizon-official` (installed as
+   `horizon-client`), `horizon-ctl`, `horizon-prepare`, `horizon-server` in release, prepare the game files, compile the
+   exporters, and run `python3 tools/prebuilt_game.py build SDK_FOLDER`.
+2. `horizon-launcher developer-install CHECKOUT --program CHECKOUT/target/release/horizon-client --trust-unsigned`,
+   then `prepare` the `developer-…` version.
+3. `HORIZON_LAUNCHER_DEVELOPER_SDK=SDK_FOLDER horizon-launcher native-build MOD_FOLDER --version developer-… --trust-native-code`.
+
+The launcher downloads the pinned source for the mixins from `horizon-rust/horizon`; while that answers 404, put the
+checkout's `git archive` into the launcher's `native/source/<commit>/` with the commit id in `.horizon-revision`.
+(Docs: `docs/modding/src/how-to/native-mods/07-local-developer-builds.md` in Horizon.) The last version that builds with a
+published Nightly is 0.4.0 (`0a875da`).
+
+Tested in game on that build, with the same flood on the same build without the mod as the control:
+
+| | Without | With 0.5.0 |
+|---|---|---|
+| Messages kept of 300 | 100 | 300, `msg1` at the top of the scrollback |
+| Up arrow, 250 steps back from `msg300` | stops at `msg201` | `msg51` |
+| Saved commands of 60 | 50 | 60 |
+| After a restart | | all 300 back in order, under the divider |
+| 20,000 line log with a 17,000 line message | | starts, newest restored under the divider |
+
+Settings page: turning "Keep chat between sessions" off stops the saving; "Sound for your own messages" on plays the
+sound event once for each of 6 messages (0 while off). The game ran with audio off, so the sounds were not listened to.
+Not tested in multiplayer.
