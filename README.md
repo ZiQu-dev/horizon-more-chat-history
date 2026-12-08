@@ -68,8 +68,8 @@ Idea and value from More Chat History by JackFredMods (CC0-1.0); none of its cod
 
 ## Status
 
-0.5.0 is pinned to `rdbtCVS/horizon` `8c402229c9` (2026-11-30), the temporary stand-in while `horizon-rust/horizon` is
-unavailable. No release, SDK or launcher is published for that commit, so only someone who builds it can build the mod:
+0.5.1 is pinned to `horizon-rust/horizon` `1456845d00` (main on GitLab, 2026-12-08). No release, SDK or launcher is
+published for that commit, so only someone who builds it can build the mod:
 
 1. In a checkout of that commit, with the Rust version your launcher uses: build `horizon-official` (installed as
    `horizon-client`), `horizon-ctl`, `horizon-prepare`, `horizon-server` in release, prepare the game files, compile the
@@ -78,14 +78,15 @@ unavailable. No release, SDK or launcher is published for that commit, so only s
    then `prepare` the `developer-…` version.
 3. `HORIZON_LAUNCHER_DEVELOPER_SDK=SDK_FOLDER horizon-launcher native-build MOD_FOLDER --version developer-… --trust-native-code`.
 
-The launcher downloads the pinned source for the mixins from `horizon-rust/horizon`; while that answers 404, put the
-checkout's `git archive` into the launcher's `native/source/<commit>/` with the commit id in `.horizon-revision`.
-(Docs: `docs/modding/src/how-to/native-mods/07-local-developer-builds.md` in Horizon.) The last version that builds with a
-published Nightly is 0.4.0 (`0a875da`).
+A launcher built from that commit refuses the build (`horizon@1456845d00 is a source Horizon's releases list doesn't
+pin`): its mixin rule reads the signed releases list. I built with launcher 0.2.99, which does not read it. The pinned
+source is seeded into the launcher's `native/source/<commit>/` (a `git archive` of the commit, its id in
+`.horizon-revision`). Horizon's docs: `docs/modding/src/how-to/native-mods/07-local-developer-builds.md`. The last version
+that builds with a published Nightly is 0.4.0 (`0a875da`).
 
 Tested in game on that build, with the same flood on the same build without the mod as the control:
 
-| | Without | With 0.5.0 |
+| | Without | With 0.5.1 |
 |---|---|---|
 | Messages kept of 300 | 100 | 300, `msg1` at the top of the scrollback |
 | Up arrow, 250 steps back from `msg300` | stops at `msg201` | `msg51` |
