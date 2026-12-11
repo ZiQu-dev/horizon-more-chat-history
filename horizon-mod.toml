@@ -1,6 +1,6 @@
 id = "more_chat_history"
 name = "Chat Memory and History"
-version = "0.5.1"
+version = "0.5.2"
 description = "Keeps up to 16384 chat messages, saves them between sessions, plays a keyboard click on chat messages and has a settings page."
 authors = ["ZiQu-dev"]
 api = "0.2"
@@ -10,9 +10,9 @@ capabilities = ["registries"]
 
 [native]
 game = "26.3"
-# horizon-rust/horizon main on GitLab, 2026-12-08. No SDK is published for this commit: it builds only against a
+# horizon-rust/horizon main on GitHub, 2026-12-11. No SDK is published for this commit: it builds only against a
 # developer base made from that checkout (see README).
-horizon = "1456845d00aa5bb5739ca37040bdcb1686ae4695"
+horizon = "c4c2a81fcac6bbe3c0bac5a437dc8c6b6b4ad21e"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
 
 # Chat::push_message: the chat is saved and restored here. How many entries the chat keeps is no longer a mixin:

@@ -68,7 +68,7 @@ Idea and value from More Chat History by JackFredMods (CC0-1.0); none of its cod
 
 ## Status
 
-0.5.1 is pinned to `horizon-rust/horizon` `1456845d00` (main on GitLab, 2026-12-08). No release, SDK or launcher is
+0.5.2 is pinned to `horizon-rust/horizon` `c4c2a81fca` (main on GitHub, 2026-12-11). No release, SDK or launcher is
 published for that commit, so only someone who builds it can build the mod:
 
 1. In a checkout of that commit, with the Rust version your launcher uses: build `horizon-official` (installed as
@@ -78,7 +78,7 @@ published for that commit, so only someone who builds it can build the mod:
    then `prepare` the `developer-…` version.
 3. `HORIZON_LAUNCHER_DEVELOPER_SDK=SDK_FOLDER horizon-launcher native-build MOD_FOLDER --version developer-… --trust-native-code`.
 
-A launcher built from that commit refuses the build (`horizon@1456845d00 is a source Horizon's releases list doesn't
+A launcher built from that commit refuses the build (`horizon@c4c2a81fca is a source Horizon's releases list doesn't
 pin`): its mixin rule reads the signed releases list. I built with launcher 0.2.99, which does not read it. The pinned
 source is seeded into the launcher's `native/source/<commit>/` (a `git archive` of the commit, its id in
 `.horizon-revision`). Horizon's docs: `docs/modding/src/how-to/native-mods/07-local-developer-builds.md`. The last version
@@ -86,7 +86,7 @@ that builds with a published Nightly is 0.4.0 (`0a875da`).
 
 Tested in game on that build, with the same flood on the same build without the mod as the control:
 
-| | Without | With 0.5.1 |
+| | Without | With 0.5.2 |
 |---|---|---|
 | Messages kept of 300 | 100 | 300, `msg1` at the top of the scrollback |
 | Up arrow, 250 steps back from `msg300` | stops at `msg201` | `msg51` |
