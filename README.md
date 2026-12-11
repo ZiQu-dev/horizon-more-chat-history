@@ -63,8 +63,17 @@ not MIT, and not to be redistributed on their own). Converted to mono Ogg Vorbis
 
 ## Licence
 
-MIT for the code. The helpers copy the bodies of three functions of [Horizon](https://github.com/horizon-rust/horizon) (MIT).
-Idea and value from More Chat History by JackFredMods (CC0-1.0); none of its code is used.
+The mod's own code and the original files (`src/lib.rs`, the assets' texts, this README) are under the MIT licence
+(`LICENSE`).
+
+`src/mixins/saved_chat.rs` and `src/mixins/command_history.rs` are modified copies of the bodies of two functions of
+[Horizon](https://github.com/horizon-rust/horizon) (`Chat::push_message` and `Chat::add_recent` in
+`crates/horizon-client-render/src/chat.rs`). Horizon is under the GNU LGPL, version 3 or later, so those two files are
+too (`SPDX-License-Identifier: LGPL-3.0-or-later` in each, copyright Ludovic Marie, the Horizon Team and its
+contributors for the copied code). The licence texts are in `LICENSES/LGPL-3.0.txt` and `LICENSES/GPL-3.0.txt`; the
+registry entry names `MIT AND LGPL-3.0-or-later`. The idea of a longer chat history is from More Chat History by
+JackFredMods (CC0-1.0), the saved chat from Chat Patches (LGPL-3.0); none of their code is used. The sounds are under
+the Pixabay Content License, see above.
 
 ## Status
 
