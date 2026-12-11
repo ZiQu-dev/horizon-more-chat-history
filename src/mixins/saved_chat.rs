@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (c) Ludovic Marie, the Horizon Team and its contributors, for the function body copied from Horizon
-// (crates/horizon-client-render/src/chat.rs). Changes (c) 2026 Mateusz Korniak. See LICENSES/LGPL-3.0.txt.
-// Chat::push_message as in Horizon 8c402229c9, plus the saving and restoring of the chat. How many
+// (crates/horizon-client-render/src/chat.rs). Changes (c) 2026 Mateusz Korniak. See LICENSE-LGPL-3.0.txt.
+// Chat::push_message as in Horizon 11cd443, plus the saving and restoring of the chat. How many
 // messages are kept is the `chat_history_capacity` hook's answer (src/lib.rs).
 fn more_chat_history_messages(
     chat: &mut Chat,

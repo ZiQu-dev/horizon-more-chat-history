@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (c) Ludovic Marie, the Horizon Team and its contributors, for the function body copied from Horizon
-// (crates/horizon-client-render/src/chat.rs). Changes (c) 2026 Mateusz Korniak. See LICENSES/LGPL-3.0.txt.
-// Chat::add_recent as in Horizon 8c402229c9, except that the saved command history
+// (crates/horizon-client-render/src/chat.rs). Changes (c) 2026 Mateusz Korniak. See LICENSE-LGPL-3.0.txt.
+// Chat::add_recent as in Horizon 11cd443, except that the saved command history
 // (command_history.txt) keeps 1000 commands instead of 50.
 fn more_chat_history_recent(chat: &mut Chat, message: &str) -> ::core::ops::ControlFlow<()> {
     const COMMANDS: usize = 1000;

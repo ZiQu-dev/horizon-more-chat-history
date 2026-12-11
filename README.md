@@ -66,36 +66,24 @@ not MIT, and not to be redistributed on their own). Converted to mono Ogg Vorbis
 The mod's own code and the original files (`src/lib.rs`, the assets' texts, this README) are under the MIT licence
 (`LICENSE`).
 
-`src/mixins/saved_chat.rs` and `src/mixins/command_history.rs` are modified copies of the bodies of two functions of
+(The same notice is in `NOTICE`.) `src/mixins/saved_chat.rs` and `src/mixins/command_history.rs` are modified copies of the bodies of two functions of
 [Horizon](https://github.com/horizon-rust/horizon) (`Chat::push_message` and `Chat::add_recent` in
 `crates/horizon-client-render/src/chat.rs`). Horizon is under the GNU LGPL, version 3 or later, so those two files are
 too (`SPDX-License-Identifier: LGPL-3.0-or-later` in each, copyright Ludovic Marie, the Horizon Team and its
-contributors for the copied code). The licence texts are in `LICENSES/LGPL-3.0.txt` and `LICENSES/GPL-3.0.txt`; the
+contributors for the copied code). The licence texts are in `LICENSE-LGPL-3.0.txt` and `LICENSE-GPL-3.0.txt`; the
 registry entry names `MIT AND LGPL-3.0-or-later`. The idea of a longer chat history is from More Chat History by
 JackFredMods (CC0-1.0), the saved chat from Chat Patches (LGPL-3.0); none of their code is used. The sounds are under
 the Pixabay Content License, see above.
 
 ## Status
 
-0.5.2 is pinned to `horizon-rust/horizon` `c4c2a81fca` (main on GitHub, 2026-12-11). No release, SDK or launcher is
-published for that commit, so only someone who builds it can build the mod:
+0.5.3 is pinned to Nightly 2026-12-06 (`11cd443`), a published and signed build: `cargo horizon-mod build` makes the
+package and the launcher builds it like any native mod (launcher 0.2.89 or later). Older versions: 0.4.0 is the last one
+with three mixins instead of the `chat_history_capacity` hook, pinned to Nightly 2026-11-20 (`0a875da`).
 
-1. In a checkout of that commit, with the Rust version your launcher uses: build `horizon-official` (installed as
-   `horizon-client`), `horizon-ctl`, `horizon-prepare`, `horizon-server` in release, prepare the game files, compile the
-   exporters, and run `python3 tools/prebuilt_game.py build SDK_FOLDER`.
-2. `horizon-launcher developer-install CHECKOUT --program CHECKOUT/target/release/horizon-client --trust-unsigned`,
-   then `prepare` the `developer-…` version.
-3. `HORIZON_LAUNCHER_DEVELOPER_SDK=SDK_FOLDER horizon-launcher native-build MOD_FOLDER --version developer-… --trust-native-code`.
+Tested in game on Nightly 2026-12-06, with the same flood on the same build without the mod as the control:
 
-A launcher built from that commit refuses the build (`horizon@c4c2a81fca is a source Horizon's releases list doesn't
-pin`): its mixin rule reads the signed releases list. I built with launcher 0.2.99, which does not read it. The pinned
-source is seeded into the launcher's `native/source/<commit>/` (a `git archive` of the commit, its id in
-`.horizon-revision`). Horizon's docs: `docs/modding/src/how-to/native-mods/07-local-developer-builds.md`. The last version
-that builds with a published Nightly is 0.4.0 (`0a875da`).
-
-Tested in game on that build, with the same flood on the same build without the mod as the control:
-
-| | Without | With 0.5.2 |
+| | Without | With 0.5.3 |
 |---|---|---|
 | Messages kept of 300 | 100 | 300, `msg1` at the top of the scrollback |
 | Up arrow, 250 steps back from `msg300` | stops at `msg201` | `msg51` |
