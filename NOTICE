@@ -10,4 +10,6 @@ Horizon's licence is the GNU Lesser General Public License, version 3 or later: 
 LGPL-3.0-or-later (LICENSE-LGPL-3.0.txt, which refers to LICENSE-GPL-3.0.txt). My changes to them are under the
 same licence.
 
-assets/more_chat_history/sounds/*.ogg: converted Pixabay sounds, Pixabay Content License, authors in README.md.
+assets/more_chat_history/sounds/*.ogg: converted Pixabay sounds, Pixabay Content License, cut and evened in loudness, authors in README.md.
+
+icon.png and icon.svg are composed from the Ionicons 7.4.0 glyph chatbubble (MIT, https://ionic.io/ionicons).

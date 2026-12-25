@@ -1,7 +1,7 @@
 id = "more_chat_history"
 name = "Chat Memory and History"
-version = "0.5.3"
-description = "Keeps up to 16384 chat messages, saves them between sessions, plays a keyboard click on chat messages and has a settings page."
+version = "0.6.0"
+description = "Keeps up to 16384 chat messages, brings the chat back when you rejoin or restart, plays a keyboard click on new messages and has a settings page."
 authors = ["ZiQu-dev"]
 api = "0.2"
 side = "client"
@@ -9,9 +9,9 @@ side = "client"
 capabilities = ["registries"]
 
 [native]
-game = "26.3"
-# Nightly 2026-12-06 (11cd443): published and signed, with the chat_history_capacity hook.
-horizon = "11cd4438f756aa5ed1fb90802dfde0cf7a9e38be"
+game = "26.4.1"
+# Nightly 2026-12-24 (ee172b7): published and signed.
+horizon = "ee172b7b26ebc080a62d0914363e5e3c4de68c84"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
 
 # Chat::push_message: the chat is saved and restored here. How many entries the chat keeps is no longer a mixin:

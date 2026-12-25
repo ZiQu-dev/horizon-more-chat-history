@@ -1,7 +1,7 @@
 {
   "more_chat_history.subtitle.message": "Chat message",
   "more_chat_history.setting.save_history": "Keep chat between sessions",
-  "more_chat_history.setting.save_history.tooltip": "Saves every message the chat shows (private ones too) to chat_history.log in the game folder and shows the newest ones again next session.",
+  "more_chat_history.setting.save_history.tooltip": "Saves every message the chat shows (private ones too) to chat_history.log in the game folder and shows the newest ones again when you join.",
   "more_chat_history.setting.max_file_mib": "Saved chat size limit (MiB)",
   "more_chat_history.setting.max_file_mib.tooltip": "chat_history.log keeps about this much of the newest messages.",
   "more_chat_history.setting.sound": "Sound on chat messages",
@@ -9,5 +9,10 @@
   "more_chat_history.setting.sound_volume": "Message sound volume",
   "more_chat_history.setting.sound_own": "Sound for your own messages",
   "more_chat_history.setting.sound_system": "Sound for server and system messages",
-  "more_chat_history.setting.sound_system.tooltip": "Joins, deaths, command output and other lines that are not from a player."
+  "more_chat_history.setting.sound_system.tooltip": "Joins, deaths, command output and other lines that are not from a player.",
+  "more_chat_history.earlier": "--- earlier chat ---",
+  "more_chat_history.setting.sound_volume.tooltip": "How loud the click is.",
+  "more_chat_history.setting.sound_own.tooltip": "Click for the messages you send, too.",
+  "more_chat_history.setting.per_server": "Separate chat for each world and server",
+  "more_chat_history.setting.per_server.tooltip": "On: only the chat of the world or server you join comes back, from its own file in chat_history. Off: one chat for all of them."
 }

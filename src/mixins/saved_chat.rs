@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 // Copyright (c) Ludovic Marie, the Horizon Team and its contributors, for the function body copied from Horizon
 // (crates/horizon-client-render/src/chat.rs). Changes (c) 2026 Mateusz Korniak. See LICENSE-LGPL-3.0.txt.
-// Chat::push_message as in Horizon 11cd443, plus the saving and restoring of the chat. How many
+// Chat::push_message as in Horizon ee172b7, plus the saving and restoring of the chat. How many
 // messages are kept is the `chat_history_capacity` hook's answer (src/lib.rs).
 fn more_chat_history_messages(
     chat: &mut Chat,
@@ -11,56 +11,62 @@ fn more_chat_history_messages(
 ) -> ::core::ops::ControlFlow<()> {
     // The original body follows a Break, so the message is cloned, not moved.
     let mut message = message.clone();
+    let next_key = chat.next_key.take();
     if !chat.abilities.shows(message.source) {
         return ::core::ops::ControlFlow::Break(());
     }
+    if message.key.is_none() {
+        message.key = next_key;
+    }
     let plain = message.content.plain();
     let capacity = chat.history_capacity();
-    // Chat kept between sessions: one line per message in `chat_history.log` next to
-    // `command_history.txt`, as `hour<TAB>minute<TAB>text`. The earlier sessions' messages are
-    // appended below the live ones the first time a message comes in after the first ten seconds
-    // (their lines are drawn like new ones for 200 ticks, so earlier would flash them), or when
-    // the chat is open. Colours and click events are not kept, only the text.
+    // The line src/lib.rs adds after joining a world: it asks for the restore and is never shown,
+    // saved or logged. The text must match `RESTORE_TRIGGER` there.
+    let trigger = plain == "\u{1}more_chat_history:restore";
+    // Chat kept between sessions: one line per message, as `hour<TAB>minute<TAB>text`. Colours and
+    // click events are not kept, only the text. The game clears the chat on every join; the
+    // trigger then puts the saved messages below the ones that came in since.
+    // SAVED: messages saved since the chat was last empty, which are still on screen.
     static SAVED: ::core::sync::atomic::AtomicUsize = ::core::sync::atomic::AtomicUsize::new(0);
-    static RESTORED: ::core::sync::atomic::AtomicBool = ::core::sync::atomic::AtomicBool::new(false);
+    // CLEARED: the chat was empty since the last restore, so restoring repeats nothing.
+    static CLEARED: ::core::sync::atomic::AtomicBool = ::core::sync::atomic::AtomicBool::new(false);
     // Single player runs a second Chat on the "Server thread" that nobody sees and that gets the
     // same messages: only the window's own, on the main thread, keeps and restores the history.
-    let log_path = chat
+    let game_dir = chat
         .history_file
         .as_ref()
         .filter(|_| std::thread::current().name() == Some("main"))
         .and_then(|file| file.parent())
-        .map(|dir| dir.join("chat_history.log"));
+        .map(|dir| dir.to_path_buf());
+    if game_dir.is_some() && chat.messages.is_empty() {
+        SAVED.store(0, ::core::sync::atomic::Ordering::Relaxed);
+        CLEARED.store(true, ::core::sync::atomic::Ordering::Relaxed);
+    }
     // The settings page's values (Options > Mods) as the mod's hooks write them to
     // `horizon-mod-data/more_chat_history/settings.txt`: `save_history=false` turns the saving
     // and restoring off, `max_file_mib` caps the log (only its newest part is read and kept).
-    // Defaults until the file exists. Read for each message: it is two short lines.
-    let (save, cap) = match &log_path {
-        Some(path) => {
-            let file = path
-                .with_file_name("horizon-mod-data")
-                .join("more_chat_history")
-                .join("settings.txt");
-            let (mut save, mut mib) = (true, 4u64);
-            if let Ok(text) = std::fs::read_to_string(&file) {
-                for line in text.lines() {
-                    match line.split_once('=') {
-                        Some(("save_history", v)) => save = v.trim() != "false",
-                        Some(("max_file_mib", v)) => {
-                            mib = v.trim().parse().unwrap_or(4).clamp(1, 256)
-                        }
-                        _ => {}
-                    }
-                }
+    // `file` is the log, in the game folder. Defaults until the file exists. Read for each
+    // message: it is three short lines.
+    let (mut save, mut mib, mut name) = (true, 4u64, "chat_history.log".to_owned());
+    if let Some(dir) = &game_dir
+        && let Ok(text) = std::fs::read_to_string(
+            dir.join("horizon-mod-data/more_chat_history/settings.txt"),
+        )
+    {
+        for line in text.lines() {
+            match line.split_once('=') {
+                Some(("save_history", v)) => save = v.trim() != "false",
+                Some(("max_file_mib", v)) => mib = v.trim().parse().unwrap_or(4).clamp(1, 256),
+                Some(("file", v)) => name = v.trim().to_owned(),
+                _ => {}
             }
-            (save, mib * 1024 * 1024)
         }
-        None => (false, 0),
-    };
-    let log_path = log_path.filter(|_| save);
+    }
+    let cap = mib * 1024 * 1024;
+    let log_path = game_dir.filter(|_| save).map(|dir| dir.join(name));
     if let Some(path) = &log_path
-        && (focused || message.added >= 200)
-        && !RESTORED.swap(true, ::core::sync::atomic::Ordering::Relaxed)
+        && trigger
+        && CLEARED.swap(false, ::core::sync::atomic::Ordering::Relaxed)
         && let Ok(mut file) = std::fs::File::open(path)
     {
         // Only the last `cap` bytes: a log that grew large is never read whole.
@@ -109,26 +115,29 @@ fn more_chat_history_messages(
                 tag: None,
                 source: ChatSource::Player,
                 signature: None,
+                key: None,
             });
         }
-        if !earlier.is_empty() {
-            // Newest first, like the list: the divider is newer than everything it separates.
+        if let Some(newest) = earlier.first().map(|message| message.time) {
+            // Newest first, like the list: the divider is newer than everything it separates, and
+            // takes the newest restored time (the chat timestamps option would show 00:00).
             earlier.insert(
                 0,
                 Message {
                     added: 0,
-                    time: (0, 0),
+                    time: newest,
                     repeats: 1,
                     wrapped: 0,
                     content: Text::translate_with_fallback(
                         "more_chat_history.earlier",
-                        "--- earlier sessions ---",
+                        "--- earlier chat ---",
                         &[],
                     )
                     .with_color(text::DARK_GRAY),
                     tag: None,
                     source: ChatSource::Client,
                     signature: None,
+                    key: None,
                 },
             );
             for mut old in earlier {
@@ -151,11 +160,10 @@ fn more_chat_history_messages(
             }
         }
     }
-    let line = chat_log_line(&plain);
-    crate::logging::write_only(log::Level::Info, &line);
-    if chat.log {
-        println!("{line}");
+    if trigger {
+        return ::core::ops::ControlFlow::Break(());
     }
+    chat.record_receipt(plain.clone());
     message.time = chat.now();
     if let Some(path) = &log_path {
         use std::io::Write;
@@ -167,14 +175,19 @@ fn more_chat_history_messages(
             .collect::<String>()
             .replace('\\', "\\\\")
             .replace('\n', "\\n");
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
         if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
             if writeln!(file, "{h}\t{m}\t{text}").is_ok() {
                 SAVED.fetch_add(1, ::core::sync::atomic::Ordering::Relaxed);
             }
         }
-        // A chat-spamming server must not grow the log without limit: every 256 messages, a log
-        // over twice the cap is cut to its newest `cap` bytes (whole lines).
-        if SAVED.load(::core::sync::atomic::Ordering::Relaxed) % 256 == 0
+        // The log must not grow without limit, neither from a chat-spamming server nor over many
+        // short sessions: on the first saved message after a join and then every 256, a log over twice
+        // the cap is cut to its newest `cap` bytes (whole lines).
+        let saved = SAVED.load(::core::sync::atomic::Ordering::Relaxed);
+        if (saved == 1 || saved % 256 == 0)
             && let Ok(meta) = std::fs::metadata(path)
             && meta.len() > cap * 2
             && let Ok(mut file) = std::fs::File::open(path)
@@ -185,11 +198,14 @@ fn more_chat_history_messages(
             let _ = file.take(cap).read_to_end(&mut bytes);
             let raw = String::from_utf8_lossy(&bytes).into_owned();
             if let Some((_, rest)) = raw.split_once('\n') {
-                let _ = std::fs::write(path, rest);
+                // Replace in one step: a crash mid-write must not cost the history.
+                let partial = path.with_extension("log.tmp");
+                if std::fs::write(&partial, rest).is_ok() {
+                    let _ = std::fs::rename(&partial, path);
+                }
             }
         }
     }
-    chat.received += 1;
     if chat.qol.compact
         && let Some(last) = chat.messages.front()
         && repeats(last, &message)
